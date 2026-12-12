@@ -65,16 +65,16 @@ h2{font:600 22px/1.2 Literata,Georgia,serif;margin:0}
 
 <!-- ПОДАРОК -->
 <style>
-#gift{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:24px 18px;overflow:auto;background:light-dark(rgba(255,255,255,.92),rgba(18,20,22,.92));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:fadeIn .7s both}
+#gift{--gold:#c9a24a;--gold2:#f3dc9b;--rose:#d9939b;--rose2:#f6d3d3;position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:24px 18px;overflow:auto;background:light-dark(rgba(255,255,255,.92),rgba(18,20,22,.92));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:fadeIn .7s both}
 #gift.on{display:flex}
 @keyframes fadeIn{from{opacity:0}}
 #gift h2{animation:rise .8s .3s both}
 #stage{position:relative;width:280px;height:280px;display:grid;place-items:center;flex:none}
-#rays{position:absolute;inset:-60px;border-radius:50%;background:repeating-conic-gradient(from 0deg,light-dark(rgba(37,99,235,.16),rgba(122,167,255,.22)) 0 7deg,transparent 7deg 22deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 68%);mask:radial-gradient(circle,#000 18%,transparent 68%);opacity:.5;animation:spin 18s linear infinite}
+#rays{position:absolute;inset:-60px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(214,170,80,.22) 0 6deg,rgba(232,160,170,.12) 6deg 9deg,transparent 9deg 22deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 68%);mask:radial-gradient(circle,#000 18%,transparent 68%);opacity:.5;animation:spin 18s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
-#glow{position:absolute;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,light-dark(rgba(37,99,235,.22),rgba(122,167,255,.28)),transparent 65%);animation:breathe 2.4s ease-in-out infinite}
+#glow{position:absolute;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(246,211,211,.75),rgba(243,220,155,.35) 40%,transparent 68%);animation:breathe 2.4s ease-in-out infinite}
 @keyframes breathe{50%{transform:scale(1.15);opacity:.7}}
-.spark{position:absolute;width:16px;height:16px;color:var(--acc);animation:twinkle 1.8s ease-in-out infinite}
+.spark{position:absolute;width:16px;height:16px;color:var(--gold);filter:drop-shadow(0 0 4px rgba(243,220,155,.9));animation:twinkle 1.8s ease-in-out infinite}
 .spark svg{width:100%;height:100%;fill:currentColor}
 @keyframes twinkle{0%,100%{transform:scale(.3);opacity:0}50%{transform:scale(1);opacity:1}}
 #box{width:200px;height:200px;position:relative;cursor:pointer;background:none;z-index:2;animation:drop 1s .2s cubic-bezier(.2,1.5,.4,1) both,wiggle 2.6s 1.6s ease-in-out infinite}
@@ -94,18 +94,22 @@ h2{font:600 22px/1.2 Literata,Georgia,serif;margin:0}
 #gift.open .spark{display:none}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}
 #gift.open #flash{animation:flash .7s ease-out}
+#flash{background:radial-gradient(circle,#fff,#fff6e0)}
+#sheen{animation:sheen 3.2s 1.4s ease-in-out infinite}
+@keyframes sheen{0%{transform:translateX(-160px)}45%,100%{transform:translateX(220px)}}
 @keyframes flash{15%{opacity:.85}100%{opacity:0}}
 #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
-#letter{display:none;position:relative;z-index:5;max-width:460px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:30px 24px 24px;box-shadow:0 24px 60px light-dark(rgba(37,99,235,.18),rgba(0,0,0,.6));text-align:start}
+#letter{display:none;position:relative;z-index:5;max-width:460px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:30px 24px 24px;box-shadow:0 24px 60px light-dark(rgba(201,162,74,.22),rgba(0,0,0,.6));text-align:start}
+#letter .orn{display:block;text-align:center;color:var(--gold);font-size:20px;letter-spacing:10px;margin:-8px 0 14px}
 #gift.letter #letter{display:block;animation:letterIn 1s cubic-bezier(.2,1.2,.3,1) both}
 #gift.letter #stage,#gift.letter h2,#gift.letter #tapHint{display:none}
 @keyframes letterIn{from{opacity:0;transform:translateY(60px) scale(.9) rotate(-2deg)}}
-#letter::before{content:"";position:absolute;inset:-1px;border-radius:24px;padding:1px;background:linear-gradient(120deg,transparent 30%,var(--acc),transparent 70%) 0 0/300% 100%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:shine 3s linear infinite;pointer-events:none}
+#letter::before{content:"";position:absolute;inset:-1px;border-radius:24px;padding:1px;background:linear-gradient(120deg,transparent 30%,var(--gold2),var(--gold),var(--rose),transparent 70%) 0 0/300% 100%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:shine 3s linear infinite;pointer-events:none}
 @keyframes shine{to{background-position:300% 0}}
 #letter p{font:18px/1.65 Literata,Georgia,serif;margin:0 0 22px}
 #letter .wd{display:inline-block;opacity:0;filter:blur(6px);transform:translateY(8px);animation:wordIn .5s ease-out forwards;white-space:pre}
 @keyframes wordIn{to{opacity:1;filter:blur(0);transform:none}}
-#giftGo{width:100%;opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s}
+#giftGo{width:100%;background:linear-gradient(135deg,#e3a9ae,#c98b8f 45%,#c9a24a);box-shadow:0 8px 20px rgba(201,139,143,.35);opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s}
 #giftGo.show{opacity:1;transform:none}
 #tapHint{animation:rise .8s 1.2s both,pulse 2s 2s infinite}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
@@ -124,20 +128,52 @@ h2{font:600 22px/1.2 Literata,Georgia,serif;margin:0}
     <span class="spark" style="left:50%;top:0;width:11px;height:11px;animation-delay:1.4s"><svg viewBox="0 0 24 24"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
     <button id="box" aria-label="Тӯҳфаро кушоед">
       <svg viewBox="0 0 200 200" aria-hidden="true">
-        <ellipse cx="100" cy="186" rx="70" ry="8" style="fill:light-dark(rgba(0,0,0,.08),rgba(0,0,0,.4))"/>
-        <rect x="38" y="82" width="124" height="100" rx="6" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
-        <rect x="93" y="82" width="14" height="100" fill="var(--acc)"/>
+        <defs>
+          <linearGradient id="gFront" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f8f4f1"/><stop offset="1" stop-color="#ece4de"/></linearGradient>
+          <linearGradient id="gSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ebe2db"/><stop offset="1" stop-color="#d9ccc3"/></linearGradient>
+          <linearGradient id="gLidTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f1ebe6"/></linearGradient>
+          <linearGradient id="gRib" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c98288"/><stop offset=".35" stop-color="#f4c9cc"/><stop offset=".55" stop-color="#e5a7ad"/><stop offset="1" stop-color="#b8737a"/></linearGradient>
+          <linearGradient id="gRibH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4c9cc"/><stop offset=".5" stop-color="#e5a7ad"/><stop offset="1" stop-color="#c07b82"/></linearGradient>
+          <linearGradient id="gLoop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7d6d8"/><stop offset=".5" stop-color="#e3a2a9"/><stop offset="1" stop-color="#b96d76"/></linearGradient>
+          <radialGradient id="gKnot" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff4cf"/><stop offset=".45" stop-color="#e9c66b"/><stop offset="1" stop-color="#a87b25"/></radialGradient>
+          <linearGradient id="gSheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          <clipPath id="cBox"><rect x="40" y="86" width="112" height="96" rx="5"/></clipPath>
+        </defs>
+        <ellipse cx="104" cy="188" rx="78" ry="9" fill="rgba(150,110,90,.16)"/>
+        <!-- боковая грань -->
+        <path d="M152 86 L170 76 L170 170 L152 182 Z" fill="url(#gSide)"/>
+        <!-- передняя грань -->
+        <rect x="40" y="86" width="112" height="96" rx="5" fill="url(#gFront)" stroke="#e7ddd6" stroke-width="1"/>
+        <!-- ленты на коробке -->
+        <rect x="88" y="86" width="16" height="96" fill="url(#gRib)"/>
+        <path d="M152 120 L170 110 L170 124 L152 134 Z" fill="#c78a90"/>
+        <rect x="40" y="120" width="112" height="14" fill="url(#gRibH)"/>
+        <!-- золотые точки -->
+        <g fill="#d8b45d" opacity=".75"><circle cx="58" cy="102" r="1.6"/><circle cx="132" cy="152" r="1.6"/><circle cx="66" cy="160" r="1.2"/><circle cx="138" cy="100" r="1.2"/><circle cx="120" cy="170" r="1.4"/></g>
+        <!-- блик -->
+        <g clip-path="url(#cBox)"><rect id="sheen" x="0" y="70" width="40" height="130" fill="url(#gSheen)" transform="translate(-160 0)" style="transform-box:view-box" /></g>
         <g id="lid">
-          <rect x="30" y="62" width="140" height="26" rx="6" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
-          <rect x="93" y="62" width="14" height="26" fill="var(--acc)"/>
-          <path d="M100 62 C80 30 52 40 68 58 C76 66 92 64 100 62 Z" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linejoin="round"/>
-          <path d="M100 62 C120 30 148 40 132 58 C124 66 108 64 100 62 Z" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M32 66 L156 66 L176 56 L52 56 Z" fill="url(#gLidTop)" stroke="#e7ddd6" stroke-width="1"/>
+          <path d="M156 66 L176 56 L176 78 L156 90 Z" fill="url(#gSide)"/>
+          <rect x="32" y="66" width="124" height="24" rx="4" fill="url(#gFront)" stroke="#e7ddd6" stroke-width="1"/>
+          <rect x="86" y="66" width="20" height="24" fill="url(#gRib)"/>
+          <path d="M86 66 L106 66 L116 56 L96 56 Z" fill="#e9b3b8"/>
+          <!-- бант -->
+          <path d="M98 62 C70 18 34 36 58 58 C68 66 86 64 98 62 Z" fill="url(#gLoop)" stroke="#b96d76" stroke-width="1"/>
+          <path d="M98 62 C126 18 164 36 138 58 C128 66 110 64 98 62 Z" fill="url(#gLoop)" stroke="#b96d76" stroke-width="1"/>
+          <path d="M70 40 C78 34 88 44 94 56" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+          <path d="M126 40 C118 34 108 44 102 56" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>
+          <path d="M94 64 L80 92 L88 88 L92 96 L98 66 Z" fill="#c98288"/>
+          <path d="M102 64 L116 92 L108 88 L104 96 L98 66 Z" fill="#b96d76"/>
+          <circle cx="98" cy="61" r="9" fill="url(#gKnot)" stroke="#a87b25" stroke-width=".8"/>
+          <circle cx="95" cy="58" r="2.6" fill="#fff" opacity=".8"/>
         </g>
       </svg>
     </button>
   </div>
   <p class="mute" id="tapHint">Ангушт занед, то кушоед</p>
   <div id="letter">
+    <span class="orn" aria-hidden="true">✦ ✦ ✦</span>
     <p id="giftText"></p>
     <button class="btn" id="giftGo">Оғоз кардан</button>
   </div>

@@ -126,7 +126,7 @@ $("giftGo").addEventListener("click",()=>{
 
 // Конфетти: свой простой движок на canvas
 let parts=[], raf=0;
-const COLORS=["#2563eb","#60a5fa","#93c5fd","#f5c451","#ffd98a","#c7d2fe","#1e40af"];
+const COLORS=["#d4af37","#f3dc9b","#e8b4b8","#f6d3d3","#ffffff","#c9a24a","#d9939b","#fff4cf"];
 function confetti(x,y,n,angle,spread,speed){
   const cv=$("confetti"), dpr=Math.min(2,devicePixelRatio||1);
   cv.width=innerWidth*dpr; cv.height=innerHeight*dpr;
@@ -145,7 +145,9 @@ function tick(){
     p.life++; p.vy+=.32; p.vx*=.985; p.vy*=.985; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; p.tilt+=.12;
     ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.scale(1,Math.cos(p.tilt));
     ctx.globalAlpha=Math.min(1,(420-p.life)/60); ctx.fillStyle=p.c;
-    if(p.round){ctx.beginPath();ctx.arc(0,0,p.w/2.4,0,7);ctx.fill();} else ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+    ctx.strokeStyle="#e2c98f"; ctx.lineWidth=.8;
+    if(p.round){ctx.beginPath();ctx.arc(0,0,p.w/2.4,0,7);ctx.fill();if(p.c==="#ffffff")ctx.stroke();}
+    else{ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);if(p.c==="#ffffff")ctx.strokeRect(-p.w/2,-p.h/2,p.w,p.h);}
     ctx.restore();
   }
   raf=parts.length?requestAnimationFrame(tick):0;
