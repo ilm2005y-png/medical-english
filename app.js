@@ -87,18 +87,70 @@ $("gateForm").addEventListener("submit",async e=>{
 $("logout").addEventListener("click",async()=>{await saving;await sb.auth.signOut();USER=null;S=blank();show("gate");});
 
 // ====== ПОДАРОК ======
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function showGift(){
   if(!GIFT||GIFT.opened_at||!GIFT.message.trim()) return;
-  $("gift").classList.remove("open");
-  $("giftText").textContent=GIFT.message;
-  $("gift").classList.add("on");
+  const g=$("gift"); g.classList.remove("shake","open","letter");
+  // слова письма появляются по одному
+  $("giftText").innerHTML=GIFT.message.split(/(\s+)/).map((w,i)=>/^\s+$/.test(w)?(w.includes("\n")?"<br>":" "):`<span class="wd" style="animation-delay:${(i/2)*70}ms">${esc(w)}</span>`).join("");
+  $("giftGo").classList.remove("show");
+  g.classList.add("on");
 }
-$("box").addEventListener("click",()=>$("gift").classList.add("open"));
+let opening=false;
+$("box").addEventListener("click",()=>{
+  if(opening) return; opening=true;
+  const g=$("gift");
+  try{navigator.vibrate&&navigator.vibrate([20,40,20,40,90]);}catch(e){}
+  if(calm){g.classList.add("letter");revealDone();return;}
+  g.classList.add("shake");
+  setTimeout(()=>{
+    g.classList.remove("shake"); g.classList.add("open");
+    const r=$("box").getBoundingClientRect();
+    confetti(r.left+r.width/2, r.top+r.height*.4, 160, -Math.PI/2, Math.PI*.9, 15);
+  },600);
+  setTimeout(()=>{
+    confetti(0, innerHeight, 70, -Math.PI/3, .5, 18);
+    confetti(innerWidth, innerHeight, 70, -Math.PI*2/3, .5, 18);
+  },1000);
+  setTimeout(()=>{g.classList.add("letter");revealDone();},1400);
+});
+function revealDone(){
+  const n=$("giftText").querySelectorAll(".wd").length;
+  setTimeout(()=>$("giftGo").classList.add("show"), calm?0:n*70+600);
+}
 $("giftGo").addEventListener("click",()=>{
   GIFT.opened_at=new Date().toISOString();
-  $("gift").classList.remove("on","open");
+  $("gift").classList.remove("on","open","letter");
   sb.rpc("open_gift").then(()=>{},()=>{});
 });
+
+// Конфетти: свой простой движок на canvas
+let parts=[], raf=0;
+const COLORS=["#2563eb","#60a5fa","#93c5fd","#f5c451","#ffd98a","#c7d2fe","#1e40af"];
+function confetti(x,y,n,angle,spread,speed){
+  const cv=$("confetti"), dpr=Math.min(2,devicePixelRatio||1);
+  cv.width=innerWidth*dpr; cv.height=innerHeight*dpr;
+  for(let i=0;i<n;i++){
+    const a=angle+(Math.random()-.5)*spread*2, v=speed*(.45+Math.random()*.75);
+    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:6+Math.random()*7,h:4+Math.random()*5,r:Math.random()*6,vr:(Math.random()-.5)*.35,
+      c:COLORS[(Math.random()*COLORS.length)|0],round:Math.random()<.3,life:0,tilt:Math.random()*6});
+  }
+  if(!raf) raf=requestAnimationFrame(tick);
+}
+function tick(){
+  const cv=$("confetti"), ctx=cv.getContext("2d"), dpr=cv.width/innerWidth;
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,innerWidth,innerHeight);
+  parts=parts.filter(p=>p.y<innerHeight+40&&p.life<420);
+  for(const p of parts){
+    p.life++; p.vy+=.32; p.vx*=.985; p.vy*=.985; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; p.tilt+=.12;
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.scale(1,Math.cos(p.tilt));
+    ctx.globalAlpha=Math.min(1,(420-p.life)/60); ctx.fillStyle=p.c;
+    if(p.round){ctx.beginPath();ctx.arc(0,0,p.w/2.4,0,7);ctx.fill();} else ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+    ctx.restore();
+  }
+  raf=parts.length?requestAnimationFrame(tick):0;
+  if(!raf) ctx.clearRect(0,0,innerWidth,innerHeight);
+}
 
 // ====== ГЛАВНАЯ ======
 function due(){const n=Date.now();return Object.values(S.saved).filter(x=>x.due<=n);}
