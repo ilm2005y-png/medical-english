@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="tg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medical English</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="claude:search" content="A personal reader for learning medical English from physiology texts. Tap a word to see its meaning in context with pronunciation and an example; select a sentence to see its full translation. Saved words become flashcards for spaced review. Clean white mobile-first design, like an e-reader with a built-in glossary.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,500;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--soft:light-dark(#f5f7fa,#1c1f23);--line:light-dark(#e7eaee,#2a2e34);--ink:light-dark(#1b1d21,#eceef1);--mute:light-dark(#6b7280,#9aa1ab);--acc:light-dark(#2563eb,#7aa7ff);--acc-soft:light-dark(#eaf1ff,#1b2a45);--ok:light-dark(#0f8a5f,#5fd3a4);--card:light-dark(#ffffff,#1a1d21);--shadow:0 10px 30px light-dark(rgba(20,30,50,.12),rgba(0,0,0,.5))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.view{display:none;max-width:680px;margin:0 auto;padding:0 18px 96px}
+.view.on{display:block}
+h1{font:600 30px/1.1 Literata,Georgia,serif;margin:0}
+h2{font:600 22px/1.2 Literata,Georgia,serif;margin:0}
+.mute{color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 20px;border-radius:14px;background:var(--acc);color:#fff;font-weight:600}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ЗАГРУЗКА -->
+<style>#load{min-height:100svh;display:none;place-items:center;text-align:center}#load.on{display:grid}
+.spin{width:36px;height:36px;border:3px solid var(--acc-soft);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite;margin:0 auto 14px}@keyframes sp{to{transform:rotate(1turn)}}</style>
+<section id="load" class="view on"><div><div class="spin"></div><p class="mute" id="loadMsg">Боркунӣ…</p></div></section>
+
+<!-- ВХОД -->
+<style>
+#gate{min-height:100svh;display:none;flex-direction:column;justify-content:center;gap:28px;padding-top:40px}
+#gate.on{display:flex}
+#gate .mark{width:120px;height:120px}
+#gate form{display:grid;gap:12px}
+#gate input{font:16px Inter,sans-serif;height:52px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
+#gate .err{color:#d33;font-size:14px;min-height:20px;margin:0}
+</style>
+<section id="gate" class="view">
+  <svg class="mark" viewBox="0 0 120 120" aria-hidden="true">
+    <circle cx="60" cy="60" r="52" fill="none" stroke="var(--acc)" stroke-width="3"/>
+    <circle cx="60" cy="60" r="46" fill="none" stroke="var(--acc)" stroke-width="1" stroke-dasharray="2 4"/>
+    <circle cx="66" cy="56" r="16" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="2"/>
+    <circle cx="69" cy="53" r="5" fill="var(--acc)"/>
+    <ellipse cx="38" cy="78" rx="9" ry="5" fill="none" stroke="var(--acc)" stroke-width="2" transform="rotate(-25 38 78)"/>
+    <circle cx="40" cy="45" r="3" fill="var(--acc)"/><circle cx="82" cy="84" r="3" fill="var(--acc)"/>
+  </svg>
+  <div>
+    <h1>Medical English</h1>
+    <p class="mute" style="margin:10px 0 0">Барои ворид шудан логин ва паролро нависед.</p>
+  </div>
+  <form id="gateForm">
+    <input id="login" type="text" placeholder="Логин" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Логин">
+    <input id="pass" type="password" placeholder="Парол" autocomplete="current-password" aria-label="Парол">
+    <p class="err" id="gateErr"></p>
+    <button class="btn" type="submit" id="gateBtn" style="height:52px">Ворид шудан</button>
+  </form>
+</section>
+
+<!-- ПОДАРОК -->
+<style>
+#gift{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:22px;padding:24px 18px;overflow:auto;background:light-dark(rgba(255,255,255,.9),rgba(18,20,22,.9));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:fadeIn .7s both}
+#gift.on{display:flex}
+@keyframes fadeIn{from{opacity:0}}
+#box{animation:drop .9s .2s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes drop{from{opacity:0;transform:translateY(-40px) scale(.8)}}
+#box{width:200px;height:200px;position:relative;cursor:pointer;background:none}
+#box svg{width:100%;height:100%;overflow:visible}
+#lid{transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .8s;transform-origin:100px 70px}
+#gift.open #lid{transform:translateY(-70px) rotate(-14deg);opacity:0}
+#gift.open #box{animation:sink .6s .4s forwards}
+@keyframes sink{to{transform:scale(.7);opacity:0;height:0}}
+#letter{display:none;max-width:460px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 24px;box-shadow:var(--shadow);text-align:start;animation:rise .9s .6s both}
+#gift.open #letter{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(30px)}}
+#letter p{font:18px/1.6 Literata,Georgia,serif;white-space:pre-wrap;margin:0 0 20px}
+#tapHint{animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.4}}
+#gift.open #tapHint,#gift.open h2{display:none}
+</style>
+<section id="gift" aria-modal="true" role="dialog">
+  <h2>Барои ту тӯҳфае ҳаст</h2>
+  <button id="box" aria-label="Тӯҳфаро кушоед">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <ellipse cx="100" cy="186" rx="70" ry="8" style="fill:light-dark(rgba(0,0,0,.08),rgba(0,0,0,.4))"/>
+      <rect x="38" y="82" width="124" height="100" rx="6" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+      <rect x="93" y="82" width="14" height="100" fill="var(--acc)"/>
+      <g id="lid">
+        <rect x="30" y="62" width="140" height="26" rx="6" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+        <rect x="93" y="62" width="14" height="26" fill="var(--acc)"/>
+        <path d="M100 62 C80 30 52 40 68 58 C76 66 92 64 100 62 Z" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M100 62 C120 30 148 40 132 58 C124 66 108 64 100 62 Z" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linejoin="round"/>
+      </g>
+    </svg>
+  </button>
+  <p class="mute" id="tapHint">Ангушт занед, то кушоед</p>
+  <div id="letter">
+    <p id="giftText"></p>
+    <button class="btn" id="giftGo" style="width:100%">Оғоз кардан</button>
+  </div>
+</section>
+
+<!-- ГЛАВНАЯ -->
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0 8px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:16px;align-items:center;padding:12px 0 24px;border-bottom:1px solid var(--line)}
+.hero svg{width:120px;height:120px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:22px 0}
+.stat{background:var(--soft);border-radius:16px;padding:14px}
+.stat b{display:block;font:600 26px/1 Literata,serif}
+.stat span{font-size:13px;color:var(--mute)}
+.review-cta{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--acc-soft);border-radius:18px;padding:16px 18px;margin-bottom:26px}
+.review-cta b{display:block}
+.chap{display:block;width:100%;text-align:start;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:12px;background:var(--card)}
+.chap .n{font-size:13px;color:var(--acc);font-weight:600}
+.chap h3{font:600 19px/1.25 Literata,serif;margin:4px 0 2px}
+.bar{height:6px;background:var(--soft);border-radius:6px;margin-top:14px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:6px}
+.chap.locked{opacity:.5;cursor:default}
+.chap.locked h3{font-size:16px}
+.linkish{color:var(--mute);font-size:14px;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+</style>
+<section id="home" class="view">
+  <div class="top"><span class="mute" style="font-size:14px">Medical English</span><button class="linkish" id="logout">Баромадан</button></div>
+  <div class="hero">
+    <div><h1 id="hello">Салом, Муздалифа</h1><p class="mute" style="margin:10px 0 0">Хон, калимаро пахш кун, фаҳм. Ҳар рӯз каме.</p></div>
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M60 8c28 0 52 22 52 52s-24 52-52 52S8 90 8 60 32 8 60 8z" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="3"/>
+      <circle cx="64" cy="56" r="18" fill="var(--card)" stroke="var(--acc)" stroke-width="2"/><circle cx="67" cy="53" r="6" fill="var(--acc)"/>
+      <ellipse cx="34" cy="80" rx="10" ry="5" fill="none" stroke="var(--acc)" stroke-width="2" transform="rotate(-25 34 80)"/>
+      <ellipse cx="88" cy="86" rx="8" ry="4" fill="none" stroke="var(--acc)" stroke-width="2" transform="rotate(20 88 86)"/>
+      <circle cx="36" cy="40" r="3" fill="var(--acc)"/><circle cx="90" cy="34" r="2.5" fill="var(--acc)"/><circle cx="60" cy="96" r="2.5" fill="var(--acc)"/>
+    </svg>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="stWords">0</b><span>калима дар такрор</span></div>
+    <div class="stat"><b id="stKnown">0</b><span>калимаи омӯхта</span></div>
+    <div class="stat"><b id="stSec">0</b><span>қисми хонда</span></div>
+  </div>
+  <div class="review-cta">
+    <div><b id="dueText">Такрор</b><span class="mute" style="font-size:14px" id="dueSub">Калимаҳои захирашуда</span></div>
+    <button class="btn" id="goReview">Такрор</button>
+  </div>
+  <h2 style="margin-bottom:14px">Бобҳо</h2>
+  <div id="chapList"></div>
+  <button class="linkish" id="goWords" style="margin-top:8px">Ҳамаи калимаҳои захирашуда</button>
+</section>
+
+<!-- ЧИТАЛКА -->
+<style>
+.rbar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.rbar .t{flex:1;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon{width:44px;height:44px;border-radius:12px;display:inline-grid;place-items:center}
+.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mode{padding:0 12px;border-radius:12px;font-size:14px;font-weight:500;background:var(--soft)}
+.mode[aria-pressed=true]{background:var(--acc);color:#fff}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 0;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;padding:0 14px;border-radius:22px;background:var(--soft);font-size:14px;white-space:nowrap}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.tabs button.done::after{content:" ✓";color:var(--ok)}
+#text{font:19px/1.9 Literata,Georgia,serif;padding-top:8px}
+#text h2{margin:14px 0 2px}
+#text .sub{font:15px Inter,sans-serif;color:var(--mute);margin:0 0 18px}
+.s{border-radius:6px;transition:background .2s}
+.s.hl{background:var(--acc-soft)}
+.w{cursor:pointer;border-radius:4px;padding:1px 0}
+.w.saved{text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:4px}
+.w.act{background:var(--acc);color:#fff}
+.hint{font-size:14px;color:var(--mute);background:var(--soft);border-radius:14px;padding:12px 14px;margin:14px 0 0}
+.secEnd{display:flex;gap:10px;flex-wrap:wrap;margin:30px 0}
+</style>
+<section id="read" class="view">
+  <div class="rbar">
+    <button class="icon" id="back" aria-label="Ба саҳифаи асосӣ"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <span class="t" id="rTitle"></span>
+    <button class="mode" id="modeBtn" aria-pressed="false">Ҷумла</button>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <p class="hint" id="hint">Калимаро пахш кунед — тарҷумааш пайдо мешавад. Барои тарҷумаи тамоми ҷумла онро ҷудо кунед ё тугмаи «Ҷумла»-ро фаъол кунед.</p>
+  <div id="text"></div>
+  <div class="secEnd"><button class="btn" id="doneBtn">Хондам, қисми навбатӣ</button></div>
+</section>
+
+<!-- ТАКРОР -->
+<style>
+.card{position:relative;border:1px solid var(--line);border-radius:24px;padding:28px 22px;min-height:340px;background:var(--card);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px;margin-top:18px}
+.card .word{font:600 34px/1.1 Literata,serif}
+.card .ipa{color:var(--mute);font-size:15px}
+.card .ctx{font:17px/1.6 Literata,serif;color:var(--mute)}
+.card .ctx b{color:var(--ink)}
+.card .tj{font:600 21px/1.35 Inter,sans-serif;color:var(--acc)}
+.card .note{font-size:15px;background:var(--soft);border-radius:12px;padding:10px 12px}
+.card .ex{font-size:15px}
+.grades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.grades button{border-radius:14px;height:56px;font-weight:600;font-size:15px}
+.g0{background:#fde8e8;color:#a32020}.g1{background:#fff3dc;color:#8a5a00}.g2{background:#e3f6ec;color:#0b6b48}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .g0{background:#3a1c1c;color:#ffb3b3}:root:not([data-theme=light]) .g1{background:#3a2f17;color:#ffd78a}:root:not([data-theme=light]) .g2{background:#173327;color:#8de0bb}}
+:root[data-theme=dark] .g0{background:#3a1c1c;color:#ffb3b3}:root[data-theme=dark] .g1{background:#3a2f17;color:#ffd78a}:root[data-theme=dark] .g2{background:#173327;color:#8de0bb}
+.empty{text-align:center;padding:60px 10px}
+</style>
+<section id="review" class="view">
+  <div class="rbar"><button class="icon" data-home aria-label="Ба саҳифаи асосӣ"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><span class="t">Такрор</span><span class="mute" id="revCount" style="font-size:14px;padding-right:6px"></span></div>
+  <div id="revBody"></div>
+</section>
+
+<!-- СЛОВА -->
+<style>
+.wl{list-style:none;margin:12px 0 0;padding:0}
+.wl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}
+.wl b{font:600 18px Literata,serif}
+.wl .box{font-size:12px;color:var(--mute)}
+.search{width:100%;height:48px;border:1px solid var(--line);border-radius:14px;padding:0 14px;font:16px Inter,sans-serif;background:var(--bg);color:var(--ink);margin-top:14px}
+</style>
+<section id="words" class="view">
+  <div class="rbar"><button class="icon" data-home aria-label="Ба саҳифаи асосӣ"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><span class="t">Калимаҳои ман</span></div>
+  <input class="search" id="wSearch" placeholder="Ҷустуҷӯ" aria-label="Ҷустуҷӯ">
+  <ul class="wl" id="wList"></ul>
+</section>
+
+<!-- ПОДСКАЗКА СЛОВА И ЛИСТ ПРЕДЛОЖЕНИЯ -->
+<style>
+#pop{position:fixed;z-index:20;width:min(340px,calc(100vw - 20px));background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px;display:none}
+#pop.on{display:block}
+#pop .hd{display:flex;align-items:center;gap:8px}
+#pop .hw{font:600 22px/1.1 Literata,serif;flex:1}
+#pop .ipa{color:var(--mute);font-size:14px}
+#pop .g{font-size:12px;color:var(--mute);margin-top:2px}
+#pop .tj{font:600 18px/1.35 Inter,sans-serif;color:var(--acc);margin:8px 0 6px}
+#pop .note{font-size:14px;background:var(--acc-soft);border-radius:10px;padding:8px 10px;margin:8px 0}
+#pop .ex{font-size:14px;border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+#pop .ex i{display:block;color:var(--mute);font-style:normal}
+#pop .acts{display:flex;gap:8px;margin-top:12px}
+#pop .acts .btn{flex:1;height:44px;font-size:15px}
+#pop .acts .btn.saved{background:var(--ok)}
+#sheet{position:fixed;z-index:21;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.12);padding:12px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:transform .25s,visibility .25s;max-height:70svh;overflow:auto}
+#sheet.on{transform:none;visibility:visible}
+#sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+#sheet .en{font:17px/1.55 Literata,serif;margin:0 0 8px}
+#sheet .tjs{font:600 17px/1.5 Inter,sans-serif;color:var(--acc);margin:0 0 16px}
+#sheet .row{display:flex;gap:8px}
+</style>
+<div id="pop" role="dialog" aria-label="Тарҷумаи калима">
+  <div class="hd"><span class="hw" id="pW"></span><button class="icon" id="pSpeak" aria-label="Талаффуз"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg></button><button class="icon" id="pClose" aria-label="Пӯшидан"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="ipa" id="pIpa"></div><div class="g" id="pG"></div>
+  <div class="tj" id="pTj"></div>
+  <div class="note" id="pNote"></div>
+  <div class="ex" id="pEx"></div>
+  <div class="acts"><button class="btn" id="pSave">Ба такрор</button><button class="btn ghost" id="pSent">Ҷумла</button></div>
+</div>
+<div id="sheet" role="dialog" aria-label="Тарҷумаи ҷумла">
+  <div class="grab"></div>
+  <div id="sBody"></div>
+  <div class="row"><button class="btn ghost" id="sSpeak" style="flex:1">Гӯш кардан</button><button class="btn ghost" id="sClose" style="flex:1">Пӯшидан</button></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
