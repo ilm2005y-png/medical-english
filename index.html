@@ -192,17 +192,20 @@ h2{font:600 22px/1.2 Literata,Georgia,serif;margin:0}
 .stat span{font-size:13px;color:var(--mute)}
 .review-cta{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--acc-soft);border-radius:18px;padding:16px 18px;margin-bottom:26px}
 .review-cta b{display:block}
-.chap{display:block;width:100%;text-align:start;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:12px;background:var(--card)}
+.chap{display:block;width:100%;text-align:start;border:1px solid var(--line);border-radius:18px;margin-bottom:12px;background:var(--card);overflow:hidden}
+.chap .open{display:block;width:100%;text-align:start;padding:18px 18px 16px}
+.chap .foot{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:2px 8px 2px 18px;font-size:14px}
+.chap .qbtn{color:var(--acc);font-weight:600;font-size:15px;padding:0 10px}
 .chap .n{font-size:13px;color:var(--acc);font-weight:600}
 .chap h3{font:600 19px/1.25 Literata,serif;margin:4px 0 2px}
 .bar{height:6px;background:var(--soft);border-radius:6px;margin-top:14px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--acc);border-radius:6px}
-.chap.locked{opacity:.5;cursor:default}
+.chap.locked{opacity:.5;cursor:default;padding:18px}
 .chap.locked h3{font-size:16px}
 .linkish{color:var(--mute);font-size:14px;text-decoration:underline;text-underline-offset:3px;min-height:44px}
 </style>
 <section id="home" class="view">
-  <div class="top"><span class="mute" style="font-size:14px">Medical English</span><button class="linkish" id="logout">Баромадан</button></div>
+  <div class="top"><span class="mute" style="font-size:14px">Medical English</span><span><button class="linkish" id="goVoice" style="margin-right:14px">Овоз</button><button class="linkish" id="logout">Баромадан</button></span></div>
   <div class="hero">
     <div><h1 id="hello">Салом</h1><p class="mute" style="margin:10px 0 0">Хон, калимаро пахш кун, фаҳм. Ҳар рӯз каме.</p></div>
     <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -298,6 +301,71 @@ h2{font:600 22px/1.2 Literata,Georgia,serif;margin:0}
   <input class="search" id="wSearch" placeholder="Ҷустуҷӯ" aria-label="Ҷустуҷӯ">
   <ul class="wl" id="wList"></ul>
 </section>
+
+
+<!-- ТЕСТ -->
+<style>
+.qbar{height:6px;background:var(--soft);border-radius:6px;margin:12px 0 0;overflow:hidden}
+.qbar i{display:block;height:100%;width:0;background:var(--acc);border-radius:6px;transition:width .3s}
+.qtype{display:inline-block;font-size:13px;font-weight:600;color:var(--acc);background:var(--acc-soft);border-radius:20px;padding:3px 12px;margin:20px 0 12px}
+.qsen{font:19px/1.65 Literata,Georgia,serif;margin:0}
+.qsen b{background:var(--acc-soft);border-radius:5px;padding:0 4px}
+.qsen .gap{display:inline-block;min-width:78px;border-bottom:2px solid var(--acc);text-align:center;color:var(--acc);font-weight:600}
+.qhead{display:flex;gap:6px;align-items:flex-start}
+.qhead .qsen{flex:1}
+.qask{color:var(--mute);font-size:15px;margin:10px 0 16px}
+.opts{display:grid;gap:10px}
+.opt{width:100%;text-align:start;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card);font-size:16px;line-height:1.45;transition:border-color .15s,background .15s}
+.opt:not([disabled]):active{background:var(--soft)}
+.opt[disabled]{cursor:default}
+.opt.ok{border-color:var(--ok);background:light-dark(#e3f6ec,#173327)}
+.opt.bad{border-color:#d14343;background:light-dark(#fde8e8,#3a1c1c)}
+.opt.dim{opacity:.55}
+.qfb{margin-top:14px;border-radius:14px;padding:12px 14px;background:var(--soft);font-size:15px;line-height:1.5}
+.qfb .r{font-weight:600;margin-bottom:4px}
+.qfb .r.ok{color:var(--ok)}.qfb .r.bad{color:#d14343}
+.qfb .tr{color:var(--acc);margin-top:6px}
+.qnext{width:100%;height:52px;margin-top:14px}
+.qres{text-align:center;padding:30px 0 10px}
+.qres .pct{font:600 64px/1 Literata,serif;color:var(--acc)}
+.qres p{margin:8px 0 0}
+.mist{list-style:none;margin:18px 0 0;padding:0}
+.mist li{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;font-size:15px;line-height:1.5}
+.mist .q{font:16px/1.55 Literata,serif;margin-bottom:6px}
+.mist .yours{color:#d14343}.mist .right{color:var(--ok);font-weight:600}
+.mist .why{color:var(--mute);margin-top:6px}
+.qacts{display:grid;gap:10px;margin-top:18px}
+.qacts .btn{height:52px}
+</style>
+<section id="quiz" class="view">
+  <div class="rbar"><button class="icon" id="qBack" aria-label="Баромадан аз тест"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><span class="t" id="qTitle">Тест</span><span class="mute" id="qCount" style="font-size:14px;padding-right:6px"></span></div>
+  <div class="qbar"><i id="qProg"></i></div>
+  <div id="qBody"></div>
+</section>
+
+
+<!-- ОВОЗ -->
+<style>
+#voiceBox{position:fixed;inset:0;z-index:25;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.35)}
+#voiceBox.on{display:flex}
+#voiceBox .in{width:100%;max-width:680px;max-height:85svh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+.vrow{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.vrow input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.vrow span{display:flex;flex-direction:column;font-size:15px}
+.vrow .mute{font-size:13px}
+#vRate{width:100%;accent-color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);z-index:40;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;font-size:14px;max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:.25s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<div id="voiceBox" role="dialog" aria-label="Интихоби овоз"><div class="in">
+  <h2>Овози хондан</h2>
+  <p class="mute" style="font-size:14px;margin:6px 0 4px">Овозҳои англисии телефони шумо. Беҳтаринаш аллакай интихоб шудааст — пахш кунед, то гӯш кунед.</p>
+  <div id="vList"></div>
+  <p style="margin:16px 0 4px;font-weight:600">Суръат: <span id="vRateTx">0.9×</span></p>
+  <input type="range" id="vRate" min="0.6" max="1.2" step="0.05" value="0.9" aria-label="Суръати хондан">
+  <div style="display:flex;gap:10px;margin-top:16px"><button class="btn" id="vTest" style="flex:1;height:50px">Санҷидан</button><button class="btn ghost" id="vClose" style="flex:1;height:50px">Тайёр</button></div>
+</div></div>
+<div id="toast" role="status"></div>
 
 <!-- ПОДСКАЗКА СЛОВА И ЛИСТ ПРЕДЛОЖЕНИЯ -->
 <style>

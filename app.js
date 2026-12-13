@@ -6,13 +6,14 @@ const SB_KEY = "sb_publishable_zFI-X934ig93-3MFEv9-0w_INyGADQM";
 const LOGIN_DOMAIN = "medeng.app";       // логин «muzdalifa» → muzdalifa@medeng.app
 const sb = supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true}});
 
-const UPCOMING = ["Хун ва моеъҳои бадан","Мушакҳо","Ҳазм","Гурдаҳо","Ғадудҳои дарунӣ","Дил ва гардиши хун","Нафаскашӣ","Системаи асаб","Узвҳои ҳис"];
+// Бобҳои оянда: [англисӣ, тоҷикӣ]. Рақами боб = ҷой дар рӯйхат + 2.
+const UPCOMING = [["Blood and body fluids","Хун ва моеъҳои бадан"],["Muscle physiology","Физиологияи мушакҳо"],["The digestive system","Системаи ҳозима"],["The kidneys","Гурдаҳо"],["Endocrine glands","Ғадудҳои дарунӣ"],["The heart and circulation","Дил ва гардиши хун"],["Respiration","Нафаскашӣ"],["The nervous system","Системаи асаб"],["Special senses","Узвҳои ҳис"]];
 const DAY = 864e5, STEPS = [1,2,4,8,16,32,64];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 let USER=null, NAME="", CHAPTERS=[], BYID={}, GIFT=null;
-const blank = () => ({saved:{}, done:{}, pos:{ch:"", sec:0}, hintSeen:false});
+const blank = () => ({saved:{}, done:{}, pos:{ch:"", sec:0}, hintSeen:false, quiz:{}});
 let S = blank();
 
 // ====== СОХРАНЕНИЕ ======
@@ -32,7 +33,7 @@ addEventListener("pagehide",()=>{if(saveT){clearTimeout(saveT);sb.from("progress
 async function loadAll(){
   $("loadMsg").textContent="Боркунии бобҳо…"; show("load");
   const [ch,pr,gf]=await Promise.all([
-    sb.from("chapters").select("id,n,title,tj,sections,dict,gram").order("n"),
+    sb.from("chapters").select("id,n,title,tj,sections,dict,gram,quiz").order("n"),
     sb.from("progress").select("state").eq("user_id",USER.id).maybeSingle(),
     sb.from("gift").select("message,opened_at").eq("user_id",USER.id).maybeSingle()
   ]);
@@ -40,7 +41,7 @@ async function loadAll(){
   CHAPTERS=ch.data||[]; BYID={}; CHAPTERS.forEach(c=>BYID[c.id]=c);
   if(!CHAPTERS.length){$("loadMsg").textContent="Ҳисоби шумо ҳанӯз фаъол нест.";return false;}
   let cached=null; try{cached=JSON.parse(localStorage.getItem(cacheKey())||"null");}catch(e){}
-  S=Object.assign(blank(), (pr.data&&pr.data.state)||cached||{});
+  S=Object.assign(blank(), (pr.data&&pr.data.state)||cached||{}); if(!S.quiz) S.quiz={};
   if(!BYID[S.pos.ch]) S.pos={ch:CHAPTERS[0].id,sec:0};
   GIFT=gf.data||null;
   NAME=(USER.user_metadata&&USER.user_metadata.name)||"";
@@ -48,12 +49,67 @@ async function loadAll(){
 }
 
 // ====== ОЗВУЧКА ======
-function speak(text){
-  try{const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}
+// Овози беҳтарини амрикоӣ худкор интихоб мешавад; дастӣ ҳам иваз кардан мумкин.
+const TTS=window.speechSynthesis;
+let VOICES=[];
+const VKEY="medeng-voice", RKEY="medeng-rate";
+function vScore(v){
+  const n=v.name.toLowerCase(), l=(v.lang||"").toLowerCase().replace("_","-");
+  let s=0;
+  if(l==="en-us") s+=100; else if(l.startsWith("en")) s+=40; else return -1;
+  if(/natural|neural|online/.test(n)) s+=50;          // Edge / Windows: овозҳои табиӣ
+  if(/premium|enhanced|siri/.test(n)) s+=45;           // iPhone: сифати баланд
+  if(/google us english|google/.test(n)) s+=35;        // Android / Chrome
+  if(/samantha|ava|allison|aria|jenny|guy|zoe|evan|nathan|joelle|noelle/.test(n)) s+=20;
+  if(/compact|espeak|novelty|whisper|bad news|bells|boing|bubbles|cellos|zarvox|trinoids|albert|fred|junior|ralph|jester|organ|superstar|wobble|grandma|grandpa|eddy|flo|reed|rocko|sandy|shelley/.test(n)) s-=80;
+  if(v.localService===false) s+=5;
+  return s;
 }
+function loadVoices(){
+  if(!TTS) return;
+  VOICES=TTS.getVoices().filter(v=>vScore(v)>=0).sort((a,b)=>vScore(b)-vScore(a));
+}
+if(TTS){loadVoices(); TTS.addEventListener?.("voiceschanged",loadVoices); setTimeout(loadVoices,800);}
+function pickVoice(){
+  let name=""; try{name=localStorage.getItem(VKEY)||"";}catch(e){}
+  return VOICES.find(v=>v.name===name)||VOICES[0]||null;
+}
+function getRate(){let r=.9;try{r=parseFloat(localStorage.getItem(RKEY))||.9;}catch(e){}return r;}
+let keepAlive=0;
+function speak(text){
+  if(!TTS){toast("Ин браузер хондани овозиро дастгирӣ намекунад.");return;}
+  if(!VOICES.length) loadVoices();
+  const v=pickVoice();
+  if(!v){toast("Дар телефон овози англисӣ нест. Нигаред: «Овоз» дар саҳифаи асосӣ.");}
+  TTS.cancel(); clearInterval(keepAlive);
+  // ҷумлаҳои дарозро ба қисмҳо тақсим мекунем — Chrome дар Android матни дарозро мебурад
+  const parts=String(text).match(/[^.!?;:]+[.!?;:]*/g)||[text];
+  parts.forEach(t=>{const u=new SpeechSynthesisUtterance(t.trim());
+    if(v){u.voice=v;u.lang=v.lang;}else u.lang="en-US";
+    u.rate=getRate(); u.pitch=1; TTS.speak(u);});
+  // Chrome баъзан пас аз ~15 сония хомӯш мешавад; ин онро бедор нигоҳ медорад
+  keepAlive=setInterval(()=>{if(!TTS.speaking){clearInterval(keepAlive);return;}TTS.pause();TTS.resume();},10000);
+}
+let toastT=0;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),3500);}
+
+// Интихоби овоз
+function openVoice(){
+  loadVoices();
+  const cur=pickVoice(), r=getRate();
+  $("vList").innerHTML=VOICES.length?VOICES.slice(0,12).map((v,i)=>`<label class="vrow"><input type="radio" name="voice" value="${esc(v.name)}" ${cur&&cur.name===v.name?"checked":""}><span><b>${esc(v.name.replace(/^Microsoft |^Google /,""))}</b><span class="mute">${esc(v.lang)}${i===0?" · тавсия":""}</span></span></label>`).join("")
+    :`<p class="mute">Дар ин телефон овози англисӣ ёфт нашуд.<br><br><b>Android:</b> Танзимот → Забон ва вуруд → Синтези нутқ (Text-to-speech) → Google → English (United States)-ро боргирӣ кунед.<br><b>iPhone:</b> Settings → Accessibility → Spoken Content → Voices → English → овози «Enhanced» ё «Premium»-ро боргирӣ кунед.<br><br>Баъд саҳифаро аз нав кушоед.</p>`;
+  $("vRate").value=r; $("vRateTx").textContent=r.toFixed(2).replace(/0$/,"")+"×";
+  $("voiceBox").classList.add("on");
+}
+$("goVoice").addEventListener("click",openVoice);
+$("vList").addEventListener("change",e=>{if(e.target.name==="voice"){try{localStorage.setItem(VKEY,e.target.value);}catch(_){}speak("The heart pumps blood through the body.");}});
+$("vRate").addEventListener("input",e=>{try{localStorage.setItem(RKEY,e.target.value);}catch(_){}$("vRateTx").textContent=(+e.target.value).toFixed(2).replace(/0$/,"")+"×";});
+$("vTest").addEventListener("click",()=>speak("Red blood cells carry oxygen from the lungs to the tissues."));
+$("vClose").addEventListener("click",()=>$("voiceBox").classList.remove("on"));
 
 // ====== НАВИГАЦИЯ ======
-const VIEWS=["load","gate","home","read","review","words"];
+const VIEWS=["load","gate","home","read","review","words","quiz"];
 function show(v){
   closePop();closeSheet();
   VIEWS.forEach(x=>$(x).classList.toggle("on",x===v));
@@ -169,10 +225,14 @@ function renderHome(){
   $("goReview").disabled=!all.length; $("goReview").style.opacity=all.length?1:.4;
   $("chapList").innerHTML=CHAPTERS.map(c=>{
     const done=c.sections.filter((_,j)=>S.done[c.id+":"+j]).length;
-    return `<button class="chap" data-ch="${esc(c.id)}"><span class="n">Боби ${c.n} · ${done}/${c.sections.length}</span><h3>${esc(c.title)}</h3><span class="mute" style="font-size:15px">${esc(c.tj)}</span><div class="bar"><i style="width:${done/c.sections.length*100}%"></i></div></button>`;
-  }).join("")+UPCOMING.slice(CHAPTERS.length-1).map((t,i)=>`<div class="chap locked"><span class="n">Боби ${CHAPTERS.length+i+1}</span><h3>${esc(t)}</h3><span class="mute" style="font-size:14px">Ба зудӣ</span></div>`).join("");
+    const q=S.quiz[c.id], hasQ=c.quiz&&c.quiz.length;
+    return `<div class="chap"><button class="open" data-ch="${esc(c.id)}"><span class="n">Боби ${c.n} · ${done}/${c.sections.length}</span><h3>${esc(c.title)}</h3><span class="mute" style="font-size:15px">${esc(c.tj)}</span><div class="bar"><i style="width:${done/c.sections.length*100}%"></i></div></button>`+
+      (hasQ?`<div class="foot"><span class="mute">${q?`Тест: беҳтарин ${q.best}%`:`Тест: ${c.quiz.length} савол`}</span><button class="qbtn" data-quiz="${esc(c.id)}">${q?"Аз нав":"Оғоз"}</button></div>`:"")+`</div>`;
+  }).join("")+UPCOMING.slice(Math.max(0,CHAPTERS.length-1)).map((t,i)=>`<div class="chap locked"><span class="n">Боби ${CHAPTERS.length+i+1} · ба зудӣ</span><h3>${esc(t[0])}</h3><span class="mute" style="font-size:14px">${esc(t[1])}</span></div>`).join("");
 }
-$("chapList").addEventListener("click",e=>{const b=e.target.closest("[data-ch]");if(b){const id=b.dataset.ch;openChapter(id,id===S.pos.ch?S.pos.sec:0);}});
+$("chapList").addEventListener("click",e=>{
+  const q=e.target.closest("[data-quiz]"); if(q) return openQuiz(q.dataset.quiz);
+  const b=e.target.closest("[data-ch]");if(b){const id=b.dataset.ch;openChapter(id,id===S.pos.ch?S.pos.sec:0);}});
 $("goReview").addEventListener("click",()=>show("review"));
 $("goWords").addEventListener("click",()=>show("words"));
 document.querySelectorAll("[data-home]").forEach(b=>b.addEventListener("click",()=>show("home")));
@@ -182,6 +242,9 @@ $("back").addEventListener("click",()=>show("home"));
 let cur={ch:"",sec:0}, sentMode=false;
 const chap = () => BYID[cur.ch];
 const keyOf = (c,w) => {const l=w.toLowerCase();return c.dict[l]?l:null;};
+// Ҳарфҳои калон бе тарҷума (гурӯҳи хун A, B, AB, системаи ABO, витамини K) — пахш намешаванд
+const isLabel = (c,w) => /^[A-Z]{1,3}$/.test(w) && w!=="I" && !c.dict[w.toLowerCase()];
+const TOKEN=/([A-Za-z]+(?:-[A-Za-z]+)*)/;
 const sid = (ch,w) => ch+"|"+w;   // ключ сохранённого слова: глава|форма
 function openChapter(id,sec){
   const c=BYID[id]||CHAPTERS[0]; sec=Math.min(sec||0,c.sections.length-1);
@@ -194,7 +257,7 @@ function openChapter(id,sec){
   let html=`<h2>${esc(s.title)}</h2><p class="sub">${esc(s.tj)}</p><p>`;
   s.s.forEach((x,i)=>{
     html+=`<span class="s" data-i="${i}">`+x[0].split(/([A-Za-z]+(?:-[A-Za-z]+)*)/).map((p,j)=>{
-      if(j%2===0) return esc(p);
+      if(j%2===0||isLabel(c,p)) return esc(p);
       const k=keyOf(c,p);
       return `<span class="w${k&&S.saved[sid(c.id,k)]?" saved":""}" data-w="${esc(p)}">${esc(p)}</span>`;
     }).join("")+"</span> ";
@@ -202,12 +265,12 @@ function openChapter(id,sec){
   });
   $("text").innerHTML=html+"</p>";
   $("hint").hidden=!!S.hintSeen;
-  $("doneBtn").textContent=sec<c.sections.length-1?"Хондам, қисми навбатӣ":"Хондам, бобро тамом кардам";
+  $("doneBtn").textContent=sec<c.sections.length-1?"Хондам, қисми навбатӣ":(c.quiz&&c.quiz.length?"Хондам, ба тест":"Хондам, бобро тамом кардам");
 }
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-sec]");if(b) openChapter(cur.ch,+b.dataset.sec);});
 $("doneBtn").addEventListener("click",()=>{
   const c=chap(); S.done[c.id+":"+cur.sec]=1; save();
-  if(cur.sec<c.sections.length-1) openChapter(c.id,cur.sec+1); else show("home");
+  if(cur.sec<c.sections.length-1) openChapter(c.id,cur.sec+1); else if(c.quiz&&c.quiz.length) openQuiz(c.id); else show("home");
 });
 $("modeBtn").addEventListener("click",()=>{sentMode=!sentMode;$("modeBtn").setAttribute("aria-pressed",sentMode);closePop();});
 const sentence = i => chap().sections[cur.sec].s[i];
@@ -287,8 +350,9 @@ document.addEventListener("selectionchange",()=>{
 });
 
 // ====== ПОВТОРЕНИЕ ======
-let queue=[];
+let queue=[], onlyIds=null;
 function startReview(){
+  if(onlyIds){queue=onlyIds.filter(id=>S.saved[id]);onlyIds=null;renderCard();return;}
   const d=due().sort((a,b)=>a.due-b.due);
   queue=(d.length?d:Object.values(S.saved).sort((a,b)=>a.box-b.box||a.due-b.due).slice(0,15)).map(x=>sid(x.ch,x.k));
   renderCard();
@@ -334,6 +398,115 @@ function grade(g){
   else if(g===1){it.due=Date.now()+DAY;}
   else{it.due=Date.now()+STEPS[Math.min(it.box,STEPS.length-1)]*DAY;it.box++;}
   save(); renderCard();
+}
+
+
+// ====== ТЕСТ ======
+// Се навъ: тарҷумаи калима (w), ҷои холӣ (g), тарҷумаи ҷумла (s).
+const QTYPE={w:"Тарҷумаи калима",g:"Ҷои холиро пур кунед",s:"Тарҷумаи ҷумла"};
+let QZ=null; // {ch, list:[{q,opts,answer}], n, res:[{n,ok,pick}]}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+function openQuiz(id){
+  const c=BYID[id]; if(!c||!c.quiz||!c.quiz.length) return show("home");
+  // тартиб: калимаҳо → ҷойҳои холӣ → ҷумлаҳо; дар дохили ҳар навъ омехта
+  const list=["w","g","s"].flatMap(t=>shuffle(c.quiz.filter(q=>q.t===t))).map(q=>{
+    const answer=q.t==="g"?q.w:q.a; return {q,answer,opts:shuffle([answer,...q.o])};});
+  QZ={ch:id,list,n:0,res:[]};
+  show("quiz");
+  $("qTitle").textContent=`Тести боби ${c.n}`;
+  renderQ();
+}
+function qSentence(q){const c=BYID[QZ.ch];return c.sections[q.sec].s[q.i];}
+function markWord(text,w,html){ // калимаи w-ро дар ҷумла ҷудо мекунад
+  let done=false;
+  return text.split(TOKEN).map((p,j)=>{if(j%2&&!done&&p===w){done=true;return html;}return esc(p);}).join("");
+}
+function renderQ(){
+  const it=QZ.list[QZ.n], q=it.q, sen=qSentence(q), total=QZ.list.length;
+  $("qCount").textContent=`${QZ.n+1} / ${total}`;
+  $("qProg").style.width=(QZ.n/total*100)+"%";
+  let prompt, ask;
+  if(q.t==="w"){prompt=markWord(sen[0],q.w,`<b>${esc(q.w)}</b>`);ask=`Калимаи «${esc(q.w)}» дар ин ҷумла чӣ маъно дорад?`;}
+  else if(q.t==="g"){prompt=markWord(sen[0],q.w,`<span class="gap">?</span>`);ask="Кадом калима ба ҷои холӣ мувофиқ аст?";}
+  else{prompt=esc(sen[0]);ask="Тарҷумаи дурусти ин ҷумла кадом аст?";}
+  $("qBody").innerHTML=`<span class="qtype">${QTYPE[q.t]}</span>
+    <div class="qhead"><p class="qsen" id="qSen">${prompt}</p><button class="icon" id="qSpeak" aria-label="Гӯш кардан"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg></button></div>
+    <p class="qask">${ask}</p>
+    <div class="opts">${it.opts.map((o,k)=>`<button class="opt" data-o="${k}">${esc(o)}</button>`).join("")}</div>
+    <div id="qFb"></div>`;
+  // дар ҷои холӣ то ҷавоб талаффуз намешавад, то ҷавобро нагӯяд
+  $("qSpeak").style.display=q.t==="g"?"none":"";
+  $("qSpeak").addEventListener("click",()=>speak(sen[0]));
+  window.scrollTo(0,0);
+}
+$("qBody").addEventListener("click",e=>{
+  const b=e.target.closest(".opt"); if(b&&!b.disabled) return answerQ(+b.dataset.o);
+  if(e.target.closest("#qNext")) return nextQ();
+});
+function answerQ(k){
+  const it=QZ.list[QZ.n], q=it.q, pick=it.opts[k], ok=pick===it.answer, sen=qSentence(q);
+  QZ.res.push({n:QZ.n,ok,pick});
+  document.querySelectorAll("#qBody .opt").forEach((b,j)=>{
+    b.disabled=true;
+    const o=it.opts[j];
+    if(o===it.answer) b.classList.add("ok"); else if(j===k) b.classList.add("bad"); else b.classList.add("dim");
+  });
+  try{navigator.vibrate&&navigator.vibrate(ok?15:[30,40,30]);}catch(e){}
+  if(q.t==="g"){$("qSen").innerHTML=markWord(sen[0],q.w,`<b>${esc(q.w)}</b>`);$("qSpeak").style.display="";}
+  const last=QZ.n===QZ.list.length-1;
+  $("qFb").innerHTML=`<div class="qfb"><div class="r ${ok?"ok":"bad"}">${ok?"Дуруст!":"Нодуруст"}</div>${esc(q.why)}${q.t!=="s"?`<div class="tr">${esc(sen[1])}</div>`:""}</div>
+    <button class="btn qnext" id="qNext">${last?"Натиҷа":"Саволи навбатӣ"}</button>`;
+  $("qNext").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function nextQ(){
+  if(QZ.n<QZ.list.length-1){QZ.n++;return renderQ();}
+  showResult();
+}
+// калимаҳое, ки бояд ба карточка раванд
+function qKeys(q){const c=BYID[QZ.ch];return (q.k||[q.w.toLowerCase()]).filter(k=>c.dict[k]);}
+function showResult(){
+  const c=BYID[QZ.ch], total=QZ.list.length, good=QZ.res.filter(r=>r.ok).length, pct=Math.round(good/total*100);
+  const prev=S.quiz[c.id];
+  S.quiz[c.id]={last:pct,best:Math.max(pct,prev?prev.best:0),tries:(prev?prev.tries:0)+1,at:Date.now()}; save();
+  $("qProg").style.width="100%"; $("qCount").textContent="";
+  const wrong=QZ.res.filter(r=>!r.ok).map(r=>QZ.list[r.n]);
+  const msg=pct===100?"Офарин! Ҳамаи ҷавобҳо дуруст.":pct>=80?"Хеле хуб! Хатоҳоро як бор дида бароед.":pct>=60?"Бад нест. Хатоҳоро такрор кунед ва тестро аз нав гузаред.":"Бобро як бори дигар хонед ва баъд тестро аз нав гузаред.";
+  const mist=wrong.map(it=>{const q=it.q,sen=qSentence(q),r=QZ.res.find(x=>QZ.list[x.n]===it);
+    const shown=q.t==="w"?markWord(sen[0],q.w,`<b>${esc(q.w)}</b>`):q.t==="g"?markWord(sen[0],q.w,`<b>____</b>`):esc(sen[0]);
+    return `<li><div class="q">${shown}</div><div class="yours">Ҷавоби шумо: ${esc(r.pick)}</div><div class="right">Дуруст: ${esc(it.answer)}</div><div class="why">${esc(q.why)}</div></li>`;}).join("");
+  const keys=[...new Set(wrong.flatMap(it=>qKeys(it.q)))];
+  $("qBody").innerHTML=`<div class="qres"><div class="pct">${pct}%</div><p><b>${good} аз ${total}</b> ҷавоби дуруст</p><p class="mute">${msg}</p></div>
+    ${wrong.length?`<h2 style="margin-top:18px">Хатоҳо</h2><ul class="mist">${mist}</ul>`:""}
+    <div class="qacts">
+      ${keys.length?`<button class="btn" id="qCards">Калимаҳои хато ба карточкаҳо (${keys.length})</button>`:""}
+      <button class="btn ghost" id="qAgain">Тестро аз нав</button>
+      <button class="btn ghost" id="qHome">Ба саҳифаи асосӣ</button>
+    </div>`;
+  if(keys.length) $("qCards").addEventListener("click",()=>{
+    const ids=[];
+    wrong.forEach(it=>qKeys(it.q).forEach(k=>{
+      const id=sid(c.id,k), q=it.q;
+      if(S.saved[id]){S.saved[id].box=0;S.saved[id].due=Date.now();}
+      else S.saved[id]={k,ch:c.id,sec:q.sec,si:q.i,box:0,due:Date.now(),added:Date.now()};
+      if(!ids.includes(id)) ids.push(id);
+    }));
+    save(); onlyIds=ids; show("review");
+  });
+  $("qAgain").addEventListener("click",()=>openQuiz(c.id));
+  $("qHome").addEventListener("click",()=>show("home"));
+  window.scrollTo(0,0);
+}
+$("qBack").addEventListener("click",()=>{
+  if(QZ&&QZ.res.length&&QZ.res.length<QZ.list.length&&!confirmLeave()) return;
+  show("home");
+});
+// ҳангоми баромадан аз тести нотамом пурсида мешавад (бе тирезаи браузер)
+let leaveArmed=false;
+function confirmLeave(){
+  if(leaveArmed){leaveArmed=false;return true;}
+  leaveArmed=true; $("qCount").textContent="Боз пахш кунед — баромадан";
+  setTimeout(()=>{leaveArmed=false;if(QZ&&QZ.n<QZ.list.length)$("qCount").textContent=`${QZ.n+1} / ${QZ.list.length}`;},2500);
+  return false;
 }
 
 // ====== МОИ СЛОВА ======
