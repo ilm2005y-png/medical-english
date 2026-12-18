@@ -225,6 +225,10 @@ h2{font:600 22px/1.2 Literata,Georgia,serif;margin:0}
     <div><b id="dueText">Такрор</b><span class="mute" style="font-size:14px" id="dueSub">Калимаҳои захирашуда</span></div>
     <button class="btn" id="goReview">Такрор</button>
   </div>
+  <div class="cats">
+    <button class="cat know" id="catKnown"><i class="ci"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span class="ct"><b id="cntKnown">0</b>Медонам</span></button>
+    <button class="cat hard" id="catHard"><i class="ci"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.3"/></svg></i><span class="ct"><b id="cntHard">0</b>Душвор</span></button>
+  </div>
   <h2 style="margin-bottom:14px">Бобҳо</h2>
   <div id="chapList"></div>
   <button class="linkish" id="goWords" style="margin-top:8px">Ҳамаи калимаҳои захирашуда</button>
@@ -294,11 +298,28 @@ h2{font:600 22px/1.2 Literata,Georgia,serif;margin:0}
 .wl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}
 .wl b{font:600 18px Literata,serif}
 .wl .box{font-size:12px;color:var(--mute)}
+.sico{display:inline-grid;place-items:center;vertical-align:-3px;margin-right:4px;font-style:normal}
+.sico svg,.ci svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.st-know{color:var(--ok)}
+.st-hard{color:light-dark(#b45309,#f0a85c)}
+.st-unknown{color:var(--mute)}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:-12px 0 26px}
+.cat{display:flex;align-items:center;gap:12px;text-align:left;background:var(--soft);border-radius:16px;padding:12px 14px;min-height:64px}
+.cat .ci{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;flex:none;background:var(--card)}
+.cat .ci svg{width:20px;height:20px}
+.cat.know .ci{color:var(--ok)}
+.cat.hard .ci{color:light-dark(#b45309,#f0a85c)}
+.cat b{display:block;font:600 22px/1 Literata,serif;color:var(--ink)}
+.cat .ct{font-size:13px;color:var(--mute)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:2px}
+.chips button{min-height:38px;padding:0 14px;border-radius:999px;background:var(--soft);color:var(--ink);font-size:14px;white-space:nowrap}
+.chips button.on{background:var(--acc);color:#fff}
 .search{width:100%;height:48px;border:1px solid var(--line);border-radius:14px;padding:0 14px;font:16px Inter,sans-serif;background:var(--bg);color:var(--ink);margin-top:14px}
 </style>
 <section id="words" class="view">
   <div class="rbar"><button class="icon" data-home aria-label="Ба саҳифаи асосӣ"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><span class="t">Калимаҳои ман</span></div>
   <input class="search" id="wSearch" placeholder="Ҷустуҷӯ" aria-label="Ҷустуҷӯ">
+  <div class="chips" id="wFilt"><button data-f="all" class="on">Ҳама</button><button data-f="know">Медонам</button><button data-f="hard">Душвор</button><button data-f="unknown">Дар омӯзиш</button></div>
   <ul class="wl" id="wList"></ul>
 </section>
 

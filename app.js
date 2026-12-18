@@ -236,7 +236,9 @@ function renderHome(){
   $("hello").textContent=NAME?"Салом, "+NAME:"Салом";
   const all=Object.values(S.saved);
   $("stWords").textContent=all.length;
-  $("stKnown").textContent=all.filter(x=>x.box>=3).length;
+  $("stKnown").textContent=all.filter(x=>stOf(x)==="know").length;
+  $("cntKnown").textContent=all.filter(x=>stOf(x)==="know").length;
+  $("cntHard").textContent=all.filter(x=>stOf(x)==="hard").length;
   $("stSec").textContent=Object.keys(S.done).length;
   const d=due().length;
   $("dueText").textContent=d?`${d} калима барои такрор`:"Ҳоло такрор нест";
@@ -254,7 +256,9 @@ $("chapList").addEventListener("click",e=>{
   const q=e.target.closest("[data-quiz]"); if(q) return openQuiz(q.dataset.quiz);
   const b=e.target.closest("[data-ch]");if(b){const id=b.dataset.ch;openChapter(id,id===S.pos.ch?S.pos.sec:0);}});
 $("goReview").addEventListener("click",()=>show("review"));
-$("goWords").addEventListener("click",()=>show("words"));
+$("goWords").addEventListener("click",()=>{WF="all";show("words");});
+$("catKnown").addEventListener("click",()=>{WF="know";show("words");});
+$("catHard").addEventListener("click",()=>{WF="hard";show("words");});
 document.querySelectorAll("[data-home]").forEach(b=>b.addEventListener("click",()=>show("home")));
 $("back").addEventListener("click",()=>show("home"));
 
@@ -414,6 +418,8 @@ $("revBody").addEventListener("click",e=>{
 });
 function grade(g){
   const id=queue.shift(), it=S.saved[id]; if(!it) return renderCard();
+  // раздел слова зависит от оценки: Знаю → know, Тяжело → hard, Не знаю → unknown
+  it.status=g===2?"know":g===1?"hard":"unknown";
   if(g===0){it.box=0;it.due=Date.now();queue.splice(Math.min(3,queue.length),0,id);}
   else if(g===1){it.due=Date.now()+DAY;}
   else{it.due=Date.now()+STEPS[Math.min(it.box,STEPS.length-1)]*DAY;it.box++;}
@@ -530,13 +536,23 @@ function confirmLeave(){
 }
 
 // ====== МОИ СЛОВА ======
+// Раздел слова: know — Медонам, hard — Душвор, unknown — Дар омӯзиш (и слова без оценки)
+let WF="all";
+const STAT={
+  know:{t:"Медонам",ic:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'},
+  hard:{t:"Душвор",ic:'<svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.3"/></svg>'},
+  unknown:{t:"Дар омӯзиш",ic:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>'}};
+const stOf = x => (x.status==="know"||x.status==="hard") ? x.status : "unknown";
 function renderWords(){
   const q=$("wSearch").value.trim().toLowerCase();
   const all=Object.entries(S.saved).filter(([,x])=>BYID[x.ch]&&BYID[x.ch].dict[x.k]).sort((a,b)=>b[1].added-a[1].added)
+    .filter(([,x])=>WF==="all"||stOf(x)===WF)
     .filter(([,x])=>!q||x.k.includes(q)||BYID[x.ch].dict[x.k][0].toLowerCase().includes(q));
-  $("wList").innerHTML=all.length?all.map(([id,x])=>{const d=BYID[x.ch].dict[x.k];return `<li><div><b>${esc(x.k)}</b> <span class="mute" style="font-size:14px">/${esc(d[1])}/</span><div>${esc(d[0])}</div><span class="box">${x.box>=3?"омӯхта":"дар омӯзиш"} · сатҳи ${x.box}</span></div><button class="icon" data-del="${esc(id)}" aria-label="Нест кардан"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`;}).join("")
-    :`<li class="mute" style="display:block">Ҳоло калима нест. Ҳангоми хондан калимаро пахш кунед ва «Ба такрор»-ро интихоб кунед.</li>`;
+  $("wList").innerHTML=all.length?all.map(([id,x])=>{const d=BYID[x.ch].dict[x.k], s=STAT[stOf(x)];return `<li><div><b>${esc(x.k)}</b> <span class="mute" style="font-size:14px">/${esc(d[1])}/</span><div>${esc(d[0])}</div><span class="box st-${stOf(x)}"><i class="sico">${s.ic}</i>${s.t} · сатҳи ${x.box}</span></div><button class="icon" data-del="${esc(id)}" aria-label="Нест кардан"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`;}).join("")
+    :`<li class="mute" style="display:block">${WF==="all"?"Ҳоло калима нест. Ҳангоми хондан калимаро пахш кунед ва «Ба такрор»-ро интихоб кунед.":"Дар ин раздел ҳоло калима нест."}</li>`;
+  document.querySelectorAll("#wFilt [data-f]").forEach(b=>b.classList.toggle("on",b.dataset.f===WF));
 }
+$("wFilt").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b){WF=b.dataset.f;renderWords();}});
 $("wSearch").addEventListener("input",renderWords);
 $("wList").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(b){delete S.saved[b.dataset.del];save();renderWords();}});
 
