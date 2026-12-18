@@ -140,6 +140,7 @@ function show(v){
   if(["home","read","review","words"].includes(v) && location.hash!=="#"+v) history.replaceState(null,"","#"+v);
 }
 function enter(){
+  S.newsSeen=Math.min((S.newsSeen||0)+1,3); save();   // счётчик входов для уведомления (до 3)
   const h=location.hash.slice(1);
   if(GIFT && GIFT.message && GIFT.message.trim() && !GIFT.opened_at){show("home");setTimeout(showGift,1200);return;}
   if(h==="read") return openChapter(S.pos.ch,S.pos.sec);
@@ -233,7 +234,8 @@ function tick(){
 // ====== ГЛАВНАЯ ======
 function due(){const n=Date.now();return Object.values(S.saved).filter(x=>x.due<=n);}
 function renderHome(){
-  $("hello").textContent=NAME?"Салом, "+NAME:"Салом";
+  $("hello").textContent=(NAME?"Ассалому алайкум ва раҳматуллоҳи ва баркатуҳ, "+NAME:"Ассалому алайкум ва раҳматуллоҳи ва баркатуҳ");
+  $("news").hidden=(S.newsSeen||0)>2;   // уведомление: при первых двух входах
   const all=Object.values(S.saved);
   $("stWords").textContent=all.length;
   $("stKnown").textContent=all.filter(x=>stOf(x)==="know").length;
@@ -259,6 +261,7 @@ $("goReview").addEventListener("click",()=>show("review"));
 $("goWords").addEventListener("click",()=>{WF="all";show("words");});
 $("catKnown").addEventListener("click",()=>{WF="know";show("words");});
 $("catHard").addEventListener("click",()=>{WF="hard";show("words");});
+$("newsX").addEventListener("click",()=>{$("news").hidden=true;});
 document.querySelectorAll("[data-home]").forEach(b=>b.addEventListener("click",()=>show("home")));
 $("back").addEventListener("click",()=>show("home"));
 
@@ -407,6 +410,7 @@ function renderCard(){
       <p class="ex" style="margin:8px 0 0">${esc(d[6])}<br><span class="mute">${esc(d[7])}</span></p>
     </div>
     <button class="btn ghost" id="flip" style="margin-top:auto">Тарҷумаро нишон деҳ</button>
+    <button class="linkish" id="skip" style="margin-top:6px;align-self:center">Гузаштан ›</button>
   </div>
   <div class="grades" id="grades" hidden><button class="g0" data-g="0">Намедонам</button><button class="g1" data-g="1">Душвор</button><button class="g2" data-g="2">Медонам</button></div>`;
   $("cSpeak").addEventListener("click",()=>speak(it.k));
@@ -415,6 +419,8 @@ function renderCard(){
 $("revBody").addEventListener("click",e=>{
   const g=e.target.closest("[data-g]"); if(g){grade(+g.dataset.g);return;}
   if(e.target.closest("[data-go]")) show("home");
+  // «Гузаштан»: карточка уходит в конец очереди, без оценки и без записи
+  if(e.target.closest("#skip")){ if(queue.length>1) queue.push(queue.shift()); renderCard(); }
 });
 function grade(g){
   const id=queue.shift(), it=S.saved[id]; if(!it) return renderCard();
@@ -548,13 +554,20 @@ function renderWords(){
   const all=Object.entries(S.saved).filter(([,x])=>BYID[x.ch]&&BYID[x.ch].dict[x.k]).sort((a,b)=>b[1].added-a[1].added)
     .filter(([,x])=>WF==="all"||stOf(x)===WF)
     .filter(([,x])=>!q||x.k.includes(q)||BYID[x.ch].dict[x.k][0].toLowerCase().includes(q));
-  $("wList").innerHTML=all.length?all.map(([id,x])=>{const d=BYID[x.ch].dict[x.k], s=STAT[stOf(x)];return `<li><div><b>${esc(x.k)}</b> <span class="mute" style="font-size:14px">/${esc(d[1])}/</span><div>${esc(d[0])}</div><span class="box st-${stOf(x)}"><i class="sico">${s.ic}</i>${s.t} · сатҳи ${x.box}</span></div><button class="icon" data-del="${esc(id)}" aria-label="Нест кардан"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`;}).join("")
+  $("wList").innerHTML=all.length?all.map(([id,x])=>{const d=BYID[x.ch].dict[x.k], s=STAT[stOf(x)];return `<li><div><b>${esc(x.k)}</b> <span class="mute" style="font-size:14px">/${esc(d[1])}/</span><div>${esc(d[0])}</div><span class="box st-${stOf(x)}"><i class="sico">${s.ic}</i>${s.t} · сатҳи ${x.box}</span></div><button class="icon" data-del="${esc(id)}" aria-label="${stOf(x)==="unknown"?"Нест кардан":"Ба такрор баргардонидан"}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`;}).join("")
     :`<li class="mute" style="display:block">${WF==="all"?"Ҳоло калима нест. Ҳангоми хондан калимаро пахш кунед ва «Ба такрор»-ро интихоб кунед.":"Дар ин раздел ҳоло калима нест."}</li>`;
   document.querySelectorAll("#wFilt [data-f]").forEach(b=>b.classList.toggle("on",b.dataset.f===WF));
 }
 $("wFilt").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b){WF=b.dataset.f;renderWords();}});
 $("wSearch").addEventListener("input",renderWords);
-$("wList").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(b){delete S.saved[b.dataset.del];save();renderWords();}});
+// Крестик: в «Медонам» и «Душвор» слово возвращается в повторение, в «Дар омӯзиш» удаляется
+$("wList").addEventListener("click",e=>{
+  const b=e.target.closest("[data-del]"); if(!b) return;
+  const id=b.dataset.del, it=S.saved[id];
+  if(it&&(it.status==="know"||it.status==="hard")){ it.status="unknown"; it.due=Date.now(); }
+  else delete S.saved[id];
+  save(); renderWords();
+});
 
 addEventListener("hashchange",()=>{if(!USER)return;const h=location.hash.slice(1);if(h==="read")openChapter(S.pos.ch,S.pos.sec);else if(["home","review","words"].includes(h))show(h);});
 
