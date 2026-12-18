@@ -17,31 +17,51 @@ const blank = () => ({saved:{}, done:{}, pos:{ch:"", sec:0}, hintSeen:false, qui
 let S = blank();
 
 // ====== СОХРАНЕНИЕ ======
-let saveT=null, saving=Promise.resolve();
+// Локальная копия хранит время последнего изменения (at). Если запись на сервер не прошла,
+// копия новее серверной: при входе берём её и досылаем на сервер.
+let saveT=null, retryT=null, saving=Promise.resolve(), seq=0, sentSeq=0;
 function cacheKey(){return "medeng-cache-"+(USER?USER.id:"");}
-function save(){
-  try{localStorage.setItem(cacheKey(),JSON.stringify(S));}catch(e){}
-  clearTimeout(saveT);
-  saveT=setTimeout(()=>{
-    const state=JSON.parse(JSON.stringify(S));
-    saving=saving.then(()=>sb.from("progress").upsert({user_id:USER.id,state,updated_at:new Date().toISOString()})).catch(()=>{});
-  },700);
+function writeCache(at){try{localStorage.setItem(cacheKey(),JSON.stringify({at,state:S}));}catch(e){}}
+function readCache(){
+  try{
+    const v=JSON.parse(localStorage.getItem(cacheKey())||"null");
+    if(!v) return null;
+    return v.state?{at:v.at||0,state:v.state}:{at:0,state:v};   // старый формат: сразу состояние
+  }catch(e){return null;}
 }
-addEventListener("pagehide",()=>{if(saveT){clearTimeout(saveT);sb.from("progress").upsert({user_id:USER.id,state:S,updated_at:new Date().toISOString()});}});
+function save(){
+  seq++; writeCache(Date.now());
+  clearTimeout(saveT);
+  saveT=setTimeout(pushState,700);
+}
+// Отправка на сервер. Ошибка не теряется: повтор через 5 сек., пока данные не сохранятся.
+function pushState(){
+  clearTimeout(saveT); saveT=null; clearTimeout(retryT);
+  if(!USER) return saving;
+  const mySeq=seq, state=JSON.parse(JSON.stringify(S)), updated_at=new Date().toISOString();
+  saving=saving
+    .then(()=>sb.from("progress").upsert({user_id:USER.id,state,updated_at}))
+    .then(res=>{ if(res.error) throw res.error; if(mySeq>sentSeq) sentSeq=mySeq; })
+    .catch(()=>{ retryT=setTimeout(()=>{ if(sentSeq<seq) pushState(); },5000); });
+  return saving;
+}
+addEventListener("pagehide",()=>{if(saveT) pushState();});
 
 // ====== ЗАГРУЗКА ДАННЫХ ======
 async function loadAll(){
   $("loadMsg").textContent="Боркунии бобҳо…"; show("load");
   const [ch,pr,gf]=await Promise.all([
     sb.from("chapters").select("id,n,title,tj,sections,dict,gram,quiz").order("n"),
-    sb.from("progress").select("state").eq("user_id",USER.id).maybeSingle(),
+    sb.from("progress").select("state,updated_at").eq("user_id",USER.id).maybeSingle(),
     sb.from("gift").select("message,opened_at").eq("user_id",USER.id).maybeSingle()
   ]);
   if(ch.error) throw ch.error;
   CHAPTERS=ch.data||[]; BYID={}; CHAPTERS.forEach(c=>BYID[c.id]=c);
   if(!CHAPTERS.length){$("loadMsg").textContent="Ҳисоби шумо ҳанӯз фаъол нест.";return false;}
-  let cached=null; try{cached=JSON.parse(localStorage.getItem(cacheKey())||"null");}catch(e){}
-  S=Object.assign(blank(), (pr.data&&pr.data.state)||cached||{}); if(!S.quiz) S.quiz={};
+  const cache=readCache(), serverAt=pr.data&&pr.data.updated_at?Date.parse(pr.data.updated_at):0;
+  const useCache=!!(cache&&cache.at>serverAt);   // локальная копия новее: сервер не получил последнее изменение
+  S=Object.assign(blank(), useCache?cache.state:((pr.data&&pr.data.state)||{})); if(!S.quiz) S.quiz={};
+  if(useCache) save();                           // досылаем её на сервер
   if(!BYID[S.pos.ch]) S.pos={ch:CHAPTERS[0].id,sec:0};
   GIFT=gf.data||null;
   NAME=(USER.user_metadata&&USER.user_metadata.name)||"";
@@ -140,7 +160,7 @@ $("gateForm").addEventListener("submit",async e=>{
   USER=data.user;
   try{ if(await loadAll()) enter(); }catch(err){$("loadMsg").textContent="Хатогӣ ҳангоми боркунӣ. Саҳифаро аз нав кушоед.";}
 });
-$("logout").addEventListener("click",async()=>{await saving;await sb.auth.signOut();USER=null;S=blank();show("gate");});
+$("logout").addEventListener("click",async()=>{await pushState();await sb.auth.signOut();USER=null;S=blank();show("gate");});
 
 // ====== ПОДАРОК ======
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -486,8 +506,8 @@ function showResult(){
     const ids=[];
     wrong.forEach(it=>qKeys(it.q).forEach(k=>{
       const id=sid(c.id,k), q=it.q;
-      if(S.saved[id]){S.saved[id].box=0;S.saved[id].due=Date.now();}
-      else S.saved[id]={k,ch:c.id,sec:q.sec,si:q.i,box:0,due:Date.now(),added:Date.now()};
+      // уже сохранённое слово не трогаем: его уровень и срок повторения остаются как были
+      if(!S.saved[id]) S.saved[id]={k,ch:c.id,sec:q.sec,si:q.i,box:0,due:Date.now(),added:Date.now()};
       if(!ids.includes(id)) ids.push(id);
     }));
     save(); onlyIds=ids; show("review");
