@@ -238,7 +238,7 @@ function tick(){
 function due(){const n=Date.now();return Object.values(S.saved).filter(x=>x.due<=n);}
 function renderHome(){
   $("hello").textContent=(NAME?"Ассалому алайкум ва раҳматуллоҳи ва баркатуҳ, "+NAME:"Ассалому алайкум ва раҳматуллоҳи ва баркатуҳ");
-  $("news").hidden=!(S.notice&&S.notice.id===NOTICE_ID&&S.notice.n>=1&&S.notice.n<=2);   // показываем при первых двух входах
+  $("news").hidden=!(S.notice&&S.notice.id===NOTICE_ID&&S.notice.n>=2&&S.notice.n<=3);   // показываем при втором и третьем входах
   const all=Object.values(S.saved);
   $("stWords").textContent=all.length;
   $("stKnown").textContent=all.filter(x=>stOf(x)==="know").length;
