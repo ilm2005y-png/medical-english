@@ -139,11 +139,11 @@ function show(v){
   if(v==="words") renderWords();
   if(["home","read","review","words"].includes(v) && location.hash!=="#"+v) history.replaceState(null,"","#"+v);
 }
-const NOTICE_ID="sections-1";   // уведомление о разделах «Медонам» и «Душвор»
+const NOTICE_ID="sections-2";   // уведомление о разделах «Медонам» и «Душвор»
 function enter(){
   // счётчик входов для текущего уведомления: новое уведомление начинается с нуля
   if(!S.notice||S.notice.id!==NOTICE_ID) S.notice={id:NOTICE_ID,n:0};
-  S.notice.n=Math.min(S.notice.n+1,2); save();
+  S.notice.n=Math.min(S.notice.n+1,3); save();
   const h=location.hash.slice(1);
   if(GIFT && GIFT.message && GIFT.message.trim() && !GIFT.opened_at){show("home");setTimeout(showGift,1200);return;}
   if(h==="read") return openChapter(S.pos.ch,S.pos.sec);
@@ -238,7 +238,7 @@ function tick(){
 function due(){const n=Date.now();return Object.values(S.saved).filter(x=>x.due<=n);}
 function renderHome(){
   $("hello").textContent=(NAME?"Ассалому алайкум ва раҳматуллоҳи ва баркатуҳ, "+NAME:"Ассалому алайкум ва раҳматуллоҳи ва баркатуҳ");
-  $("news").hidden=!(S.notice&&S.notice.id===NOTICE_ID&&S.notice.n===1);   // показываем один раз
+  $("news").hidden=!(S.notice&&S.notice.id===NOTICE_ID&&S.notice.n>=1&&S.notice.n<=2);   // показываем при первых двух входах
   const all=Object.values(S.saved);
   $("stWords").textContent=all.length;
   $("stKnown").textContent=all.filter(x=>stOf(x)==="know").length;
