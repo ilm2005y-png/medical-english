@@ -237,6 +237,7 @@ function tick(){
 // ====== ГЛАВНАЯ ======
 function due(){const n=Date.now();return Object.values(S.saved).filter(x=>x.due<=n);}
 function renderHome(){
+  renderPushAsk();
   $("hello").textContent=(NAME?"Ассалому алайкум ва раҳматуллоҳи ва баракатуҳ, "+NAME:"Ассалому алайкум ва раҳматуллоҳи ва баракатуҳ, Муздалифа");
   $("ws-ov").hidden=!(S.notice&&S.notice.id===NOTICE_ID&&S.notice.n>=1&&S.notice.n<=2);   // показываем при первых двух входах
   if(!$("ws-ov").hidden) winterSnow();
@@ -265,6 +266,15 @@ $("goReview").addEventListener("click",()=>show("review"));
 $("goWords").addEventListener("click",()=>{WF="all";show("words");});
 $("catKnown").addEventListener("click",()=>{WF="know";show("words");});
 $("catHard").addEventListener("click",()=>{WF="hard";show("words");});
+// ====== УВЕДОМЛЕНИЯ ======
+function renderPushAsk(){
+  const box=$("push-ask");
+  box.hidden=!("Notification" in window) || Notification.permission!=="default";
+}
+$("push-btn").addEventListener("click",()=>{
+  if(!("Notification" in window)) return;
+  Notification.requestPermission().then(()=>renderPushAsk()).catch(()=>renderPushAsk());
+});
 // ====== ЗИМНИЙ СВИТОК ======
 const WINTER_POEM="Зарра зарра барф меборад сафед,\nАз шумо дорем балҳои сад дар итогҳо умед.";
 let snowMade=false;

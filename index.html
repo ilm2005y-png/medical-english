@@ -27,6 +27,9 @@ h2{font:600 22px/1.2 Literata,Georgia,serif;margin:0}
 #bg-snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 #bg-snow span{position:absolute;top:-12px;color:#7fa6d4;text-shadow:0 0 2px #fff;animation:bg-fall linear infinite}
 @keyframes bg-fall{to{transform:translateY(110vh) translateX(20px)}}
+.push-ask{margin:18px 0 0;background:var(--acc-soft);border-radius:16px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}
+.push-ask[hidden]{display:none}
+.push-ask p{margin:0}
 </style>
 <style>
 .ws-ov{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(40,55,80,.22);backdrop-filter:blur(2px)}
@@ -249,6 +252,10 @@ h2{font:600 22px/1.2 Literata,Georgia,serif;margin:0}
     </div>
   </div>
   <div id="ws-snow" hidden></div>
+  <div id="push-ask" class="push-ask" hidden>
+    <p>Хоҳед огоҳиномаҳоро дар телефон қабул кунед?</p>
+    <button class="btn" id="push-btn" type="button">Иҷозат додан</button>
+  </div>
   <div class="stats">
     <div class="stat"><b id="stWords">0</b><span>калима дар такрор</span></div>
     <div class="stat"><b id="stKnown">0</b><span>калимаи омӯхта</span></div>
