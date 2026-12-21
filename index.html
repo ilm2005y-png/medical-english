@@ -13,7 +13,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:linear-gradient(180deg,#dce9f7 0%,#f2f7fc 55%,#ffffff 100%) fixed;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
 button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .view{display:none;max-width:680px;margin:0 auto;padding:0 18px 96px}
@@ -24,6 +24,9 @@ h2{font:600 22px/1.2 Literata,Georgia,serif;margin:0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 20px;border-radius:14px;background:var(--acc);color:#fff;font-weight:600}
 .btn.ghost{background:var(--soft);color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#bg-snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+#bg-snow span{position:absolute;top:-12px;color:#7fa6d4;text-shadow:0 0 2px #fff;animation:bg-fall linear infinite}
+@keyframes bg-fall{to{transform:translateY(110vh) translateX(20px)}}
 </style>
 <style>
 .ws-ov{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(40,55,80,.22);backdrop-filter:blur(2px)}
@@ -461,5 +464,12 @@ h2{font:600 22px/1.2 Literata,Georgia,serif;margin:0}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="app.js"></script>
+<div id="bg-snow"></div>
+<script>
+(function(){const box=document.getElementById("bg-snow");
+for(let i=0;i<55;i++){const f=document.createElement("span");f.textContent="❄";
+f.style.left=Math.random()*100+"vw";f.style.fontSize=(9+Math.random()*14)+"px";f.style.opacity=(0.5+Math.random()*0.5);
+f.style.animationDuration=(10+Math.random()*12)+"s";f.style.animationDelay=(-Math.random()*20)+"s";box.appendChild(f);}})();
+</script>
 </body>
 </html>
