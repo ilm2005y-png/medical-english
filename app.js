@@ -132,6 +132,7 @@ $("vClose").addEventListener("click",()=>$("voiceBox").classList.remove("on"));
 const VIEWS=["load","gate","home","read","review","words","quiz"];
 function show(v){
   closePop();closeSheet();
+  document.body.classList.toggle("on-home",v==="home");
   VIEWS.forEach(x=>$(x).classList.toggle("on",x===v));
   window.scrollTo(0,0);
   if(v==="home") renderHome();
