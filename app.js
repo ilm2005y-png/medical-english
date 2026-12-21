@@ -139,7 +139,7 @@ function show(v){
   if(v==="words") renderWords();
   if(["home","read","review","words"].includes(v) && location.hash!=="#"+v) history.replaceState(null,"","#"+v);
 }
-const NOTICE_ID="sections-2";   // уведомление о разделах «Медонам» и «Душвор»
+const NOTICE_ID="winter-1";   // зимний свиток со стихами
 function enter(){
   // счётчик входов для текущего уведомления: новое уведомление начинается с нуля
   if(!S.notice||S.notice.id!==NOTICE_ID) S.notice={id:NOTICE_ID,n:0};
@@ -238,7 +238,8 @@ function tick(){
 function due(){const n=Date.now();return Object.values(S.saved).filter(x=>x.due<=n);}
 function renderHome(){
   $("hello").textContent=(NAME?"Ассалому алайкум ва раҳматуллоҳи ва баракатуҳ, "+NAME:"Ассалому алайкум ва раҳматуллоҳи ва баракатуҳ");
-  $("news").hidden=!(S.notice&&S.notice.id===NOTICE_ID&&S.notice.n>=1&&S.notice.n<=2);   // показываем при первых двух входах
+  $("ws-ov").hidden=!(S.notice&&S.notice.id===NOTICE_ID&&S.notice.n>=1&&S.notice.n<=2);   // показываем при первых двух входах
+  if(!$("ws-ov").hidden) winterSnow();
   const all=Object.values(S.saved);
   $("stWords").textContent=all.length;
   $("stKnown").textContent=all.filter(x=>stOf(x)==="know").length;
@@ -264,7 +265,28 @@ $("goReview").addEventListener("click",()=>show("review"));
 $("goWords").addEventListener("click",()=>{WF="all";show("words");});
 $("catKnown").addEventListener("click",()=>{WF="know";show("words");});
 $("catHard").addEventListener("click",()=>{WF="hard";show("words");});
-$("newsX").addEventListener("click",()=>{$("news").hidden=true;});
+// ====== ЗИМНИЙ СВИТОК ======
+const WINTER_POEM="Зарра зарра барф меборад сафед,\nАз шумо дорем балҳои сад дар итогҳо умед.";
+let snowMade=false;
+function winterSnow(){
+  const box=$("ws-snow"); box.hidden=false;
+  if(snowMade) return; snowMade=true;
+  for(let i=0;i<70;i++){
+    const f=document.createElement("span"); f.textContent="❄";
+    f.style.left=Math.random()*100+"vw"; f.style.fontSize=(8+Math.random()*14)+"px";
+    f.style.animationDuration=(7+Math.random()*9)+"s"; f.style.animationDelay=(-Math.random()*14)+"s";
+    box.appendChild(f);
+  }
+}
+let scrollOpened=false;
+function openScroll(){
+  if(scrollOpened) return; scrollOpened=true;
+  const sc=$("ws-sc"), txt=$("ws-txt"); sc.classList.add("open"); txt.style.opacity=1;
+  setTimeout(()=>{ let i=0; txt.textContent=""; const t=setInterval(()=>{ txt.textContent=WINTER_POEM.slice(0,++i); if(i>=WINTER_POEM.length) clearInterval(t); },55); },1100);
+}
+$("ws-sc").addEventListener("click",openScroll);
+$("ws-sc").addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openScroll(); } });
+$("ws-ov").addEventListener("click",e=>{ if(e.target===$("ws-ov") && scrollOpened){ $("ws-ov").hidden=true; $("ws-snow").hidden=true; } });
 document.querySelectorAll("[data-home]").forEach(b=>b.addEventListener("click",()=>show("home")));
 $("back").addEventListener("click",()=>show("home"));
 
