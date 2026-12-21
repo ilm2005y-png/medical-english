@@ -237,7 +237,7 @@ function tick(){
 // ====== ГЛАВНАЯ ======
 function due(){const n=Date.now();return Object.values(S.saved).filter(x=>x.due<=n);}
 function renderHome(){
-  $("hello").textContent=(NAME?"Ассалому алайкум ва раҳматуллоҳи ва баракатуҳ, "+NAME:"Ассалому алайкум ва раҳматуллоҳи ва баракатуҳ");
+  $("hello").textContent=(NAME?"Ассалому алайкум ва раҳматуллоҳи ва баракатуҳ, "+NAME:"Ассалому алайкум ва раҳматуллоҳи ва баракатуҳ, Муздалифа");
   $("ws-ov").hidden=!(S.notice&&S.notice.id===NOTICE_ID&&S.notice.n>=1&&S.notice.n<=2);   // показываем при первых двух входах
   if(!$("ws-ov").hidden) winterSnow();
   const all=Object.values(S.saved);
